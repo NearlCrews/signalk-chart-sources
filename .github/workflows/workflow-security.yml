@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
           # Nothing here has a go.sum to key a cache on, and the module download is verified against
@@ -54,7 +54,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Audit workflow security
-        uses: zizmorcore/zizmor-action@cc914d7f3750a2d13d75c7f184a1060aa0e9d482 # v0.6.4
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         # Online audits stay on: they confirm each pinned SHA belongs to its action's repository, that
         # the release comment beside it names the same commit, and that no pinned release carries a
         # known advisory. The read-only workflow token is enough for those lookups.
