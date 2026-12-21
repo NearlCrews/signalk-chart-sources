@@ -76,14 +76,14 @@
     "url": "https://github.com/NearlCrews/signalk-chart-sources/issues"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.15",
-    "@types/node": "26.6.5",
-    "cspell": "10.4.0",
-    "fast-xml-parser": "5.11.2",
-    "knip": "6.41.0",
-    "markdownlint-cli2": "0.23.3",
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "26.6.12",
+    "cspell": "10.7.0",
+    "fast-xml-parser": "5.12.1",
+    "knip": "6.56.0",
+    "markdownlint-cli2": "0.24.2",
     "publint": "0.3.25",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "typescript": "7.0.2",
     "typescript6": "npm:typescript@6.0.3",
     "yaml": "2.9.1"
