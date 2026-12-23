@@ -15,6 +15,13 @@ contract and the Unreleased section for pending compatibility changes.
   every finding in the full dependency audit. Drop the accepted `braces` advisory,
   GHSA-vfj7-8cjw-p6xm, which GitHub has withdrawn. Nothing in the published package changes.
 
+### Fixed
+
+- Raise the `seascape-vector` floor from zoom 0 to 4, following its published TileJSON. The service
+  returns 204 with no body below zoom 4, so a warm that started lower counted and requested tiles
+  that hold no data. Expanding a URL below zoom 4 for this source now throws, as it does for any
+  zoom outside a source's range.
+
 ## [0.9.0] - 2026-10-14
 
 ### Security

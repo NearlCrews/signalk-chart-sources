@@ -103,6 +103,7 @@ test('key sources pin their transcribed upstream data (drift guard)', () => {
   const seascapeVector = src('seascape-vector')
   assert.ok(seascapeVector.upstream.mode === 'xyz')
   assert.equal(seascapeVector.upstream.urlTemplate, 'https://tiles.openwaters.io/seascape/{z}/{x}/{y}.pbf')
+  assert.equal(seascapeVector.minzoom, 4)
   const vesselDensity = src('traffic-vessel-density')
   assert.ok(vesselDensity.upstream.mode === 'wms')
   // The annual average, not the monthly layer whose TIME-less default is a single month.
