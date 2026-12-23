@@ -427,7 +427,8 @@ const SOURCES: ChartSource[] = [
     id: 'seascape-vector',
     title: 'Seascape bathymetry vector',
     tileSize: 256,
-    minzoom: 0,
+    // The service answers 204 with no body below zoom 4, as its TileJSON declares.
+    minzoom: 4,
     maxzoom: 15,
     fallbackTileBytes: 750_000,
     attribution: SEASCAPE_ATTR,
