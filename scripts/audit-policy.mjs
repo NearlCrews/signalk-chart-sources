@@ -25,19 +25,7 @@ import { isRecord, object } from './records.mjs'
  *
  * @type {readonly AcceptedAdvisory[]}
  */
-export const ACCEPTED_ADVISORIES = Object.freeze([
-  Object.freeze({
-    // braces has no patched release: the advisory covers every version. It reaches the tree only
-    // through markdownlint-cli2, which expands the glob patterns in package.json and
-    // .markdownlint-cli2.jsonc, both repository controlled, and nothing in the chain ships in the
-    // published package. Remove this entry once braces publishes a fix or markdownlint-cli2 stops
-    // depending on micromatch.
-    url: 'https://github.com/advisories/GHSA-vfj7-8cjw-p6xm',
-    severity: 'high',
-    range: '<=3.0.3',
-    packages: Object.freeze(['braces', 'fast-glob', 'globby', 'markdownlint-cli2', 'micromatch'])
-  })
-])
+export const ACCEPTED_ADVISORIES = Object.freeze([])
 
 /** Manifest fields that would put a third-party package into the published runtime. */
 export const RUNTIME_DEPENDENCY_FIELDS = Object.freeze(['dependencies', 'optionalDependencies', 'peerDependencies'])
