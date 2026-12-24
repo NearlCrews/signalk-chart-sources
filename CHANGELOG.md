@@ -14,6 +14,8 @@ contract and the Unreleased section for pending compatibility changes.
 - Update `fast-xml-parser`, `markdownlint-cli2`, and `semver` in the development tools, which clears
   every finding in the full dependency audit. Drop the accepted `braces` advisory,
   GHSA-vfj7-8cjw-p6xm, which GitHub has withdrawn. Nothing in the published package changes.
+- Run the weekly workflow security check from its own workflow, so a quiet period in the repository
+  cannot switch off the check on pushes and pull requests.
 
 ### Fixed
 

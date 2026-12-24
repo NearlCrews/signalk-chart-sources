@@ -7,7 +7,8 @@ const CI = '.github/workflows/ci.yml'
 const PUBLISH = '.github/workflows/npm-publish.yml'
 const MONITOR = '.github/workflows/upstream-monitor.yml'
 const SECURITY = '.github/workflows/workflow-security.yml'
-const workflows = [CI, PUBLISH, MONITOR, SECURITY]
+const WEEKLY = '.github/workflows/weekly.yml'
+const workflows = [CI, PUBLISH, MONITOR, SECURITY, WEEKLY]
 // Every workflow on disk must be one of the reviewed ones above. A workflow left off that list would
 // skip every check below, including the trigger and permission rules.
 const onDisk = readdirSync('.github/workflows')
@@ -249,6 +250,16 @@ for (const path of workflows) {
     typeof on === 'string' ? [on] : Array.isArray(on) ? on.map(String) : Object.keys(object(on, `${path} triggers`))
   for (const trigger of forbiddenTriggers) {
     assert.ok(!triggers.includes(trigger), `${path} must not use the ${trigger} trigger`)
+  }
+  // GitHub switches off a workflow that holds a schedule after 60 days without repository activity, and
+  // everything else that starts it stops too. A schedule therefore shares its file with nothing but a
+  // manual run.
+  if (triggers.includes('schedule')) {
+    assert.deepEqual(
+      triggers.filter((trigger) => trigger !== 'schedule' && trigger !== 'workflow_dispatch'),
+      [],
+      `${path} holds a schedule, so it must not also run on other events; call it from ${WEEKLY} instead`
+    )
   }
 
   for (const name of Object.keys(object(workflow['jobs'], `${path} jobs`))) {

@@ -1,6 +1,6 @@
 # Workflow security: check every workflow's syntax and expressions with actionlint, and audit the
-# workflows and the Dependabot configuration with zizmor. Runs when either changes, and weekly so
-# newly published zizmor audits reach unchanged workflows too.
+# workflows and the Dependabot configuration with zizmor. Runs when either changes, and weekly.yml
+# calls it so newly published zizmor audits reach unchanged workflows too.
 
 name: Workflow security
 
@@ -15,8 +15,7 @@ on:
     paths:
       - ".github/workflows/**"
       - ".github/dependabot.yml"
-  schedule:
-    - cron: "23 6 * * 1"
+  workflow_call:
   workflow_dispatch:
 
 permissions:

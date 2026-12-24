@@ -74,7 +74,9 @@ dependencies.
 When a workflow changes, run actionlint locally with shellcheck on the path, and run zizmor with a
 GitHub token so its online audits run, for example through `uvx` with `GH_TOKEN` set from
 `gh auth token`. The workflow-security workflow runs both on every workflow change, and the online
-audits are the ones that confirm each pinned SHA matches the release in its comment.
+audits are the ones that confirm each pinned SHA matches the release in its comment. `weekly.yml`
+repeats it. A schedule never shares a workflow with a push or pull request trigger, because GitHub
+switches the whole workflow off after 60 quiet days.
 
 Run `npm run test:upstreams` when catalog data, source validation, or monitoring changes. It performs
 live network requests and is intentionally separate from normal pull-request checks.
