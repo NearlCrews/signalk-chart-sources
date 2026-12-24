@@ -5,6 +5,7 @@
 [![CI](https://github.com/NearlCrews/signalk-chart-sources/actions/workflows/ci.yml/badge.svg)](https://github.com/NearlCrews/signalk-chart-sources/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/NearlCrews/signalk-chart-sources/blob/main/LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg)](https://nodejs.org)
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-support-yellow.svg?logo=buy-me-a-coffee)](https://www.buymeacoffee.com/nearlcrews)
 
 The shared marine chart-source catalog and Web Mercator tile math for the Binnacle chartplotter
 and the Chart Locker tile cache.
@@ -29,6 +30,18 @@ The package provides:
 - Conservative download planning estimates with fail-closed input handling.
 - TypeScript declarations for every public value and helper.
 
+## What's new in 0.10.0
+
+- `seascape-vector` now starts at `minzoom: 4` (raised from `0`), matching its published TileJSON so
+  cache warming and download estimates skip empty zooms 0 through 3 and `expandUpstreamUrl` rejects
+  zooms below 4.
+- The package root export adds a `"default"` condition for Node.js 22.12+ CommonJS `require()`
+  compatibility, exports `./package.json`, adds a `prepack` build hook, and validates packed types
+  with `@arethetypeswrong/cli` (`attw`) alongside Publint.
+- Release builds verify annotated tags and stamp `gitHead` into the published tarball, while the
+  development toolchain runs both TypeScript 7 and TypeScript 6 with `strict-allow-scripts=true` and
+  zero audit findings.
+
 ## Installation
 
 Node.js 22 or newer is required.
@@ -37,7 +50,9 @@ Node.js 22 or newer is required.
 npm install signalk-chart-sources
 ```
 
-The package is ESM-only. Import everything from the package root:
+The package ships native ES modules and declares a `"default"` export condition so Node.js 22.12 or
+newer CommonJS callers can also load it via `require('signalk-chart-sources')`. Import everything
+from the package root:
 
 ```ts
 import { chartSourceById, tileCountInBbox } from 'signalk-chart-sources'
@@ -313,22 +328,11 @@ are retried: network errors, timeouts, and HTTP 408, 425, 429, 500, 502, 503, an
 after about 2 and 6 seconds. A network failure is reported with its URL and underlying cause. Verify
 the upstream service before changing catalog data.
 
-## Migrating to 0.9.0
+## Migrating to 0.10.0
 
-The helpers accept less, so a call or a consumer-supplied source that passed under 0.8 may now throw:
-
-- The `options` argument of `tilesInBbox` and `iterateTilesInBbox` must be an object, and only its
-  own `maxTiles` counts. Pass `{ maxTiles: 100 }`, not `100`.
-- URLs, `allowedHosts` entries, WMS layer, style, and format values, and `proxyTileTemplate` plugin
-  bases may not contain any Unicode default-ignorable character, such as a variation selector or a
-  Hangul filler.
-- A list that relied on its own `Symbol.species`, or on a polluted `Array.prototype` filling a hole,
-  no longer passes. Plain arrays and parsed JSON are unaffected.
-
-Error messages quote rejected strings and name rejected objects by type. Catalog credits for the
-EMODnet Human Activities, Marine Regions, and OpenSeaMap layers changed, bounds transcribed from an
-advertised envelope round outward, `weather-radar-conus` has a new title, and `mpa-noaa` moved in
-`CHART_SOURCES`, so displayed credits, the catalog order, and some tile counts move. See the
+`seascape-vector` now starts at `minzoom: 4` instead of `0`, matching its published TileJSON.
+`expandUpstreamUrl` throws `RangeError` for zooms 0 through 3 on `seascape-vector`, and tile
+counting, coverage checks, enumeration, and download estimates omit those empty zooms. See the
 [migration guide](https://github.com/NearlCrews/signalk-chart-sources/blob/main/MIGRATING.md) for
 the details and for every earlier migration.
 
@@ -342,16 +346,19 @@ npm run verify
 ```
 
 Development needs Node.js 22.18 or newer, although the published package supports Node.js 22 or
-newer.
+newer. `.npmrc` sets `strict-allow-scripts=true`, and `package.json` `allowScripts` is verified
+against `package-lock.json` on every package check.
 
 The development gate follows the same practical toolchain used by Binnacle: Biome formatting and
 linting, Markdown linting, spelling, Knip dead-code and cycle checks, workflow invariant checks,
-strict TypeScript, native tests and coverage, Publint, and builds. It also type-checks the packed
-tarball's declarations with TypeScript 7 and TypeScript 6 under both NodeNext and Bundler resolution,
-and runs a runtime dependency audit plus a full audit that accepts only reviewed development
-advisories. Run `npm run verify:commit` for the fast repository-quality subset. CI builds, tests,
-and smoke-tests the packed package on Linux, macOS, and Windows, and checks workflow files with
-actionlint and zizmor. Pull requests skip macOS, which runs on the push to `main`.
+dual TypeScript 7 and TypeScript 6 strict type-checking, native tests and coverage, Publint,
+`@arethetypeswrong/cli` (`attw`), and builds. It also smoke-tests the packed tarball under both ESM
+`import` and CommonJS `require`, type-checks its declarations with TypeScript 7 and TypeScript 6
+under both NodeNext and Bundler resolution, and runs a runtime dependency audit plus a full audit
+that accepts only reviewed development advisories. Run `npm run verify:commit` for the fast
+repository-quality subset. CI builds, tests, and smoke-tests the packed package on Linux, macOS, and
+Windows, and checks workflow files with actionlint and zizmor. Pull requests skip macOS, which runs
+on the push to `main`.
 
 `npm run test:upstreams` performs live requests to every configured source and selected capabilities.
 Run it when catalog or monitor behavior changes. It is scheduled separately and intentionally excluded

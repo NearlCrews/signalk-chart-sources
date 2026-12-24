@@ -9,21 +9,38 @@ contract and the Unreleased section for pending compatibility changes.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-24
+
+### Added
+
+- Add a `"default"` export condition on the package root (enabling `require('signalk-chart-sources')`
+  on Node.js 22.12+ via `require(esm)`), export `./package.json`, add a `prepack` build script, and
+  declare `publishConfig`, `funding`, and `author.url` metadata.
+
 ### Changed
 
-- Update `fast-xml-parser`, `markdownlint-cli2`, and `semver` in the development tools, which clears
-  every finding in the full dependency audit. Drop the accepted `braces` advisory,
-  GHSA-vfj7-8cjw-p6xm, which GitHub has withdrawn. Nothing in the published package changes.
+- Update `fast-xml-parser`, `markdownlint-cli2`, `semver`, `@biomejs/biome`, `@types/node`,
+  `cspell`, `knip`, `tsx`, `typescript`, and the `katex` override (`0.19.1`) in the development
+  tools, clearing every finding in the full dependency audit. Drop the withdrawn `braces` advisory
+  (`GHSA-vfj7-8cjw-p6xm`) and the retired `smol-toml` override.
 - Run the weekly workflow security check from its own workflow, so a quiet period in the repository
   cannot switch off the check on pushes and pull requests.
-- Read the package report of npm 12 in the packed-package smoke test.
+- Read the package report of npm 12 in the packed-package smoke test, validate packed types with
+  `@arethetypeswrong/cli` (`attw`), test CommonJS `require('signalk-chart-sources')` and
+  `signalk-chart-sources/package.json` alongside ESM `import`, verify `allowScripts` matches every
+  lockfile install script, and type-check with both TypeScript 7 and TypeScript 6 in
+  `npm run typecheck`.
+- Enforce `strict-allow-scripts=true` in `.npmrc`, update pinned GitHub Action commits
+  (`actions/setup-node` v7.2.0, `actions/setup-go` v7.1.0, and `zizmorcore/zizmor-action` v0.9.2),
+  verify annotated release tags in `npm-publish.yml`, and stamp `gitHead` into the packed release
+  tarball before publication.
 
 ### Fixed
 
 - Raise the `seascape-vector` floor from zoom 0 to 4, following its published TileJSON. The service
   returns 204 with no body below zoom 4, so a warm that started lower counted and requested tiles
-  that hold no data. Expanding a URL below zoom 4 for this source now throws, as it does for any
-  zoom outside a source's range.
+  that hold no data. Expanding a URL below zoom 4 for this source now throws `RangeError`, as it
+  does for any zoom outside a source's range.
 
 ## [0.9.0] - 2026-10-14
 
@@ -554,7 +571,8 @@ drift. Data and pure helpers only: no MapLibre, no Signal K, and no Node or brow
   Locker plugin and the Binnacle webapp panel share the same math, so the server-side budget
   re-validation agrees with the panel estimate. Unknown source ids are skipped.
 
-[Unreleased]: https://github.com/NearlCrews/signalk-chart-sources/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/NearlCrews/signalk-chart-sources/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/NearlCrews/signalk-chart-sources/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/NearlCrews/signalk-chart-sources/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/NearlCrews/signalk-chart-sources/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/NearlCrews/signalk-chart-sources/compare/v0.7.1...v0.7.2

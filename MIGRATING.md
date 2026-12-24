@@ -1,5 +1,30 @@
 # Migration guide
 
+## Migrating from 0.9.x to 0.10.0
+
+Version 0.10.0 is a breaking pre-1.0 release because the `seascape-vector` minimum zoom floor moved
+from 0 to 4, matching its published TileJSON (`https://tiles.openwaters.io/seascape/vector.json`).
+Existing `^0.9.x` dependency ranges do not select 0.10.0, so consumers can migrate and test
+deliberately.
+
+Catalog and helper behavior changes:
+
+- `seascape-vector` now declares `minzoom: 4` instead of `0`. Upstream returns HTTP 204 with no body
+  below zoom 4, so zooms 0 through 3 contained no data.
+- `expandUpstreamUrl(seascapeVector, z, x, y)` now throws `RangeError` for zooms 0 through 3, as it
+  does for any zoom outside a source's declared range.
+- `tileCountInBbox`, `tilesInBbox`, `iterateTilesInBbox`, `coversBbox`, `coversPoint` (when passed a
+  zoom range), and `estimateBytes` no longer count, enumerate, or price empty zooms 0 through 3 for
+  `seascape-vector`. Re-check any test assertions or warming budgets that included zooms below 4 for
+  that source.
+
+Additive package changes:
+
+- The package root export now declares a `"default"` condition alongside `"types"` and `"import"`,
+  enabling `require('signalk-chart-sources')` from CommonJS modules on Node.js 22.12 or newer.
+- `./package.json` is now explicitly exported for tooling and consumers that inspect package
+  metadata.
+
 ## Migrating from 0.8.x to 0.9.0
 
 Hardened input handling, corrected catalog credits, and bounds that keep every advertised edge.

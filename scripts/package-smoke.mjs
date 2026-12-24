@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
@@ -100,6 +100,34 @@ const RESOLUTIONS = [
 /** Lifecycle scripts npm would run inside a consumer's install of the package. */
 const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall', 'prepare']
 
+/**
+ * Every package in package-lock.json that declares an install script must be explicitly reviewed in
+ * package.json allowScripts, so strict-allow-scripts=true passes on every OS including macOS.
+ */
+function assertAllowScriptsMatchLockfile() {
+  const manifest = readManifest('.')
+  const allowScripts = object(manifest['allowScripts'], 'package.json allowScripts')
+  for (const [pkg, allowed] of Object.entries(allowScripts)) {
+    assert.equal(typeof allowed, 'boolean', `package.json allowScripts[${JSON.stringify(pkg)}] must be a boolean`)
+  }
+  const lockfile = object(JSON.parse(readFileSync('package-lock.json', 'utf8')), 'package-lock.json')
+  const packages = object(lockfile['packages'], 'package-lock.json packages')
+  const expected = new Set()
+  for (const [pkgPath, entry] of Object.entries(packages)) {
+    if (pkgPath === '' || !isRecord(entry) || entry['hasInstallScript'] !== true) continue
+    const name = typeof entry['name'] === 'string' ? entry['name'] : pkgPath.replace(/^(?:.*\/)?node_modules\//, '')
+    assert.equal(typeof entry['version'], 'string', `lockfile entry ${pkgPath} is missing a version`)
+    expected.add(`${name}@${entry['version']}`)
+  }
+  assert.deepEqual(
+    Object.keys(allowScripts).sort(),
+    [...expected].sort(),
+    'package.json allowScripts must cover exactly the lockfile packages that declare install scripts'
+  )
+}
+
+assertAllowScriptsMatchLockfile()
+
 // Created only once the bins above resolved, so a missing compiler cannot leave the directory behind.
 const temp = mkdtempSync(join(tmpdir(), 'signalk-chart-sources-pack-'))
 const requestedDestination = process.argv[2]
@@ -151,14 +179,35 @@ try {
 
   const tarball = join(packDestination, result.filename)
   writeFileSync(join(consumer, 'package.json'), JSON.stringify({ private: true, type: 'module' }))
-  // Publint reads the tarball and the consumer installs it, so the two run at once.
+  // Publint and attw read the tarball while the consumer installs it, so all three run at once.
   await settled([
     run(process.execPath, [binOf('publint', 'publint'), 'run', tarball, '--strict']),
+    run(process.execPath, [
+      binOf('@arethetypeswrong/cli', 'attw'),
+      tarball,
+      '--profile',
+      'node16',
+      '--ignore-rules',
+      'cjs-resolves-to-esm',
+      '--no-emoji',
+      '--exclude-entrypoints',
+      'package.json'
+    ]),
     npm(['install', '--ignore-scripts', '--no-audit', '--no-fund', tarball], { cwd: consumer })
   ])
   const installedPackage = readManifest(join(consumer, 'node_modules', 'signalk-chart-sources'))
-  const rootExport = object(object(installedPackage['exports'], 'packed exports')['.'], 'packed root export')
+  const installedExports = object(installedPackage['exports'], 'packed exports')
+  const rootExport = object(installedExports['.'], 'packed root export')
   assert.equal(typeof rootExport['types'], 'string', 'the packed root export must name its declarations')
+  assert.equal(typeof rootExport['default'], 'string', 'the packed root export must include a default condition')
+  assert.equal(installedExports['./package.json'], './package.json', 'the packed package must export ./package.json')
+  if (requestedDestination !== undefined && process.env['GITHUB_SHA'] !== undefined) {
+    assert.equal(
+      installedPackage['gitHead'],
+      process.env['GITHUB_SHA'],
+      'the release tarball must record GITHUB_SHA in package.json gitHead'
+    )
+  }
   // A consumer's install runs these unless it opts out, and a dependency-free library has no reason to.
   const scripts = isRecord(installedPackage['scripts']) ? installedPackage['scripts'] : {}
   const installScripts = INSTALL_SCRIPTS.filter((name) => scripts[name] !== undefined)
@@ -189,6 +238,27 @@ try {
         "if (api.proxyTileTemplate('/p', 'depth-gebco') !== '/p/tile/depth-gebco/{z}/{x}/{y}') {",
         "  throw new Error('proxy template failed')",
         '}'
+      ].join('\n')
+    ],
+    { cwd: consumer }
+  )
+  const cjsRuntimeCheck = run(
+    process.execPath,
+    [
+      '--input-type=commonjs',
+      '-e',
+      [
+        "const api = require('signalk-chart-sources')",
+        "const pkg = require('signalk-chart-sources/package.json')",
+        `const expected = ${JSON.stringify(EXPECTED_EXPORTS)}`,
+        'const actual = Object.keys(api).sort()',
+        'const missing = expected.filter((name) => !actual.includes(name))',
+        'const extra = actual.filter((name) => !expected.includes(name))',
+        'if (missing.length || extra.length) {',
+        "  throw new Error('CJS export surface drifted; missing: ' + missing + '; unexpected: ' + extra)",
+        '}',
+        "if (pkg.name !== 'signalk-chart-sources') throw new Error('package.json subpath export failed')",
+        "if (api.chartSourceById('depth-gebco')?.id !== 'depth-gebco') throw new Error('CJS catalog lookup failed')"
       ].join('\n')
     ],
     { cwd: consumer }
@@ -257,7 +327,7 @@ try {
       tsc(compiler, ['--noEmit', '--strict', '--target', 'ES2023', ...resolution, join(consumer, 'smoke.ts')])
     )
   )
-  await settled([runtimeCheck, ...probes, ...compiles])
+  await settled([runtimeCheck, cjsRuntimeCheck, ...probes, ...compiles])
   const versions = await Promise.all(probes)
   console.log(
     `package smoke passed for ${result.filename}: ${result.files.length} files, ${EXPECTED_EXPORTS.length} ` +
