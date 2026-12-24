@@ -1,9 +1,9 @@
 {
-  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "$schema": "./node_modules/knip/schema.json",
   "treatConfigHintsAsErrors": true,
-  // scripts/package-smoke.mjs runs publint by its bin path against the packed tarball, a call knip
-  // cannot trace back to the dependency.
-  "ignoreDependencies": ["publint"],
+  // scripts/package-smoke.mjs runs attw and publint by their bin paths against the packed tarball,
+  // calls knip cannot trace back to the dependencies.
+  "ignoreDependencies": ["@arethetypeswrong/cli", "publint"],
   "cycles": {
     "dynamicImports": true
   },

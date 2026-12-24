@@ -1,6 +1,6 @@
 {
   "name": "signalk-chart-sources",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Shared definitions of the chart and raster overlay sources for the Binnacle chartplotter and the Chart Locker tile cache.",
   "type": "module",
   "main": "dist/index.js",
@@ -8,8 +8,10 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
   },
   "sideEffects": false,
   "files": [
@@ -19,6 +21,7 @@
   ],
   "scripts": {
     "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc",
+    "prepack": "npm run build",
     "lint": "npm run lint:code && npm run lint:docs && npm run spellcheck",
     "lint:code": "biome lint .",
     "lint:docs": "markdownlint-cli2 \"*.md\" \".github/**/*.md\"",
@@ -28,7 +31,7 @@
     "deadcode": "knip",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json && node node_modules/typescript6/bin/tsc --noEmit && node node_modules/typescript6/bin/tsc -p tsconfig.test.json",
     "test": "node --enable-source-maps --import tsx --test test/*.test.ts",
     "test:coverage": "node --enable-source-maps --import tsx --test --experimental-test-coverage --test-coverage-lines=90 --test-coverage-functions=90 --test-coverage-branches=85 test/*.test.ts",
     "test:package": "npm run build && node scripts/package-smoke.mjs",
@@ -64,7 +67,12 @@
   },
   "author": {
     "name": "Nearl Crews",
-    "email": "NearlCrews@users.noreply.github.com"
+    "email": "NearlCrews@users.noreply.github.com",
+    "url": "https://github.com/NearlCrews"
+  },
+  "funding": {
+    "type": "buymeacoffee",
+    "url": "https://www.buymeacoffee.com/nearlcrews"
   },
   "license": "MIT",
   "homepage": "https://github.com/NearlCrews/signalk-chart-sources#readme",
@@ -75,28 +83,32 @@
   "bugs": {
     "url": "https://github.com/NearlCrews/signalk-chart-sources/issues"
   },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "registry": "https://registry.npmjs.org/"
+  },
   "devDependencies": {
-    "@biomejs/biome": "2.5.15",
-    "@types/node": "26.6.5",
-    "cspell": "10.4.0",
+    "@arethetypeswrong/cli": "0.18.6",
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "26.6.12",
+    "cspell": "10.7.0",
     "fast-xml-parser": "5.12.1",
-    "knip": "6.41.0",
+    "knip": "6.58.0",
     "markdownlint-cli2": "0.25.0",
     "publint": "0.3.25",
-    "tsx": "4.23.15",
-    "typescript": "7.0.2",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
     "typescript6": "npm:typescript@6.0.3",
     "yaml": "2.9.1"
   },
   "overrides": {
-    "markdownlint-cli2": {
-      "smol-toml": "1.9.0"
-    },
     "micromark-extension-math": {
-      "katex": "0.18.2"
+      "katex": "0.19.1"
     }
   },
   "allowScripts": {
-    "esbuild@0.28.1": true
+    "esbuild@0.28.1": true,
+    "fsevents@2.3.3": false
   }
 }

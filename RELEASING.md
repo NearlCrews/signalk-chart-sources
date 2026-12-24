@@ -70,13 +70,15 @@ npm trust list signalk-chart-sources
 
 1. Obtain explicit final approval to create the version tag and GitHub release.
 2. Create an annotated `v<version>` tag on the verified commit and push it.
-3. Create a stable, non-prerelease GitHub release from that tag. The workflow rejects a tag that does
-   not match `package.json`, a prerelease version, or a commit that is not reachable from `main`.
+3. Create a stable, non-prerelease GitHub release from that tag. The workflow rejects a tag that is
+   not an annotated tag, does not match `package.json`, does not point at the checked-out commit,
+   names a prerelease version, or points to a commit that is not reachable from `main`.
 4. The verify job installs the lockfile without a dependency cache, runs repository quality
-   checks, builds, type-checks, runs tests under the coverage thresholds, runs the reviewed full
-   audit and the runtime audit, creates one tarball, validates it with Publint, smoke-tests its
-   runtime and its declarations under TypeScript 7 and TypeScript 6 in an installed consumer, and
-   uploads that exact artifact.
+   checks, builds, type-checks with TypeScript 7 and TypeScript 6, runs tests under the coverage
+   thresholds, runs the reviewed full audit and the runtime audit, records `gitHead` in
+   `package.json`, creates one tarball, validates it with Publint and `@arethetypeswrong/cli`
+   (`attw`), smoke-tests its ESM and CommonJS runtime entry points and its declarations under
+   TypeScript 7 and TypeScript 6 in an installed consumer, and uploads that exact artifact.
 5. Inspect the pending deployment, then approve the protected `npm` environment. This is the final
    approval before npm publication.
 6. The publish job downloads the verified tarball and publishes it through npm OIDC with provenance,
@@ -88,17 +90,18 @@ npm trust list signalk-chart-sources
 Confirm all of the following against the published version:
 
 - The npm `latest` dist-tag points to the intended version.
+- The published package metadata records `gitHead` matching the release commit.
 - Package provenance links to the expected repository, workflow, tag, and commit.
 - The tarball contains `dist`, declarations, `package.json`, `README.md`, `CHANGELOG.md`,
   `MIGRATING.md`, and `LICENSE`, with no source tests, maintenance scripts, or local files.
-- A clean ESM project can install and import the package root.
+- A clean project can install and load the package root via ESM `import` and CommonJS `require`.
 - The published declarations resolve under `moduleResolution` `NodeNext` and `Bundler`.
 - GitHub CI and the publish workflow are green on the tagged commit.
 
 Useful read-only checks:
 
 ```bash
-npm view signalk-chart-sources version dist-tags dist.attestations --json
+npm view signalk-chart-sources version gitHead dist-tags dist.attestations --json
 npm view signalk-chart-sources@<version> dist.tarball
 ```
 

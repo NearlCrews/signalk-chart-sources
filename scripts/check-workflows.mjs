@@ -32,12 +32,12 @@ const allowedJobPermissions = new Map([
 // and zizmor's online audit, which must stay on, confirms that release points at the pinned commit.
 const expectedActions = new Map([
   ['actions/checkout', '3d3c42e5aac5ba805825da76410c181273ba90b1'],
-  ['actions/setup-node', '949feb2413d6458794dcd2491c4babbbce0c15c1'],
-  ['actions/setup-go', 'b7ad1dad31e06c5925ef5d2fc7ad053ef454303e'],
+  ['actions/setup-node', '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'],
+  ['actions/setup-go', 'd8cbb8045d7f43706b9177cceb36c1f91a6644d5'],
   ['actions/upload-artifact', 'cf430e030ddbb5b0abf93d22962f4752f3646cd9'],
   ['actions/download-artifact', '9000827ccba6bdab643e8b6fd33ac0654aef8333'],
   ['actions/github-script', '3a2844b7e9c422d3c10d287c895573f7108da1b3'],
-  ['zizmorcore/zizmor-action', 'cc914d7f3750a2d13d75c7f184a1060aa0e9d482']
+  ['zizmorcore/zizmor-action', '1b4550e929643b8b26a62303c6bd64814271a4f1']
 ])
 // Triggers that run with write access or secrets in the context of code the repository did not
 // review. Nothing here needs them, so none may appear.
@@ -437,15 +437,18 @@ const [tagCheck] = assertRuns(
   'verify',
   [
     'if [ "$RELEASE_PRERELEASE" != "false" ]; then',
+    'if [ "$(git cat-file -t "$RELEASE_TAG")" != "tag" ]; then',
+    'if [ "$(git rev-parse "$RELEASE_TAG^{commit}")" != "$GITHUB_SHA" ]; then',
     'if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then'
   ],
   'the release verify job'
 )
-const [verifyBuild, verifySmoke] = assertRuns(
+const [verifyBuild, verifyGitHead, verifySmoke] = assertRuns(
   publish,
   'verify',
   [
     'npm run build',
+    'manifest.gitHead = process.env.GITHUB_SHA',
     'node scripts/package-smoke.mjs package',
     'npm ci',
     'npm run verify:commit',
@@ -456,7 +459,7 @@ const [verifyBuild, verifySmoke] = assertRuns(
   ],
   'the release verify job'
 )
-assert.ok(tagCheck && verifyBuild && verifySmoke)
+assert.ok(tagCheck && verifyBuild && verifyGitHead && verifySmoke)
 assert.equal(
   object(tagCheck['env'], `${PUBLISH} release tag check env`)['RELEASE_PRERELEASE'],
   // biome-ignore lint/suspicious/noTemplateCurlyInString: a GitHub Actions expression, not a JavaScript template
@@ -464,6 +467,13 @@ assert.equal(
   'the release tag check must read the prerelease flag from the release event'
 )
 assertOrdered(publish, 'verify', verifyBuild, verifySmoke, 'the release verify job must build before it packs')
+assertOrdered(
+  publish,
+  'verify',
+  verifyGitHead,
+  verifySmoke,
+  'the release verify job must record gitHead in package.json before it packs'
+)
 // The verify job packs the tarball that gets published, so it packs with the npm bundled with its
 // Node.js release. Installing another one would put an unlocked package into the release artifact.
 assert.ok(

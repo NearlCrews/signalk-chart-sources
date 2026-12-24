@@ -86,15 +86,9 @@ reported, so an exception cannot outlive its cause.
 
 ### Accepted development advisories
 
-- [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm), high: stack exhaustion
-  in `braces` from deeply nested brace patterns. No patched `braces` release exists. It reaches the
-  toolchain only through `markdownlint-cli2`, by way of `globby`, `fast-glob`, and `micromatch`,
-  which expand the glob patterns in `package.json` and `.markdownlint-cli2.jsonc`. Both files are
-  part of the repository, so a hostile pattern would have to arrive as a repository change, which
-  could run arbitrary code in CI anyway, and none of the chain ships in the published package. The
-  advisory covers every `braces` release, `<=3.0.3`. A patched release narrows that range, and the
-  audit then fails until the entry is reviewed, as it does once the toolchain no longer depends on
-  `braces`.
+None. `ACCEPTED_ADVISORIES` in `scripts/audit-policy.mjs` is currently empty, and `npm run audit:full`
+must report zero vulnerabilities. (The previously accepted `braces` advisory,
+[GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm), was withdrawn by GitHub.)
 
 ### Development dependency overrides
 
@@ -102,11 +96,7 @@ When a patched release exists but a tool pins the vulnerable one, `package.json`
 for that tool alone instead of accepting the advisory. Each override goes once the tool's own range
 reaches the fix; `npm ls <package>` shows whether the override still changes anything.
 
-- `markdownlint-cli2` > `smol-toml` 1.9.0, for
-  [GHSA-r4xh-jqrq-34v2](https://github.com/advisories/GHSA-r4xh-jqrq-34v2) (moderate, quadratic-time
-  parsing in 1.8.0 and earlier). `markdownlint-cli2` 0.23.3 pins 1.8.0. Drop it when a release of
-  `markdownlint-cli2` depends on 1.9.0 or later.
-- `micromark-extension-math` > `katex` 0.18.2, for
+- `micromark-extension-math` > `katex` 0.19.1, for
   [GHSA-238p-pmpm-9mq7](https://github.com/advisories/GHSA-238p-pmpm-9mq7) (low, prototype
   pollution bypassing trust restrictions before 0.18.2). `micromark-extension-math` 3.1.0 asks for
   `katex` ^0.16, and `markdownlint` loads it only for math syntax, never rendering with `katex`, so

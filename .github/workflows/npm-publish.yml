@@ -21,7 +21,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           # This job builds the tarball that gets published, so it restores nothing from a cache that
@@ -46,6 +46,14 @@ jobs:
             echo "Release tag ($RELEASE_TAG) does not match package.json version ($PKG_VERSION)" >&2
             exit 1
           fi
+          if [ "$(git cat-file -t "$RELEASE_TAG")" != "tag" ]; then
+            echo "Release tag ($RELEASE_TAG) must be an annotated tag" >&2
+            exit 1
+          fi
+          if [ "$(git rev-parse "$RELEASE_TAG^{commit}")" != "$GITHUB_SHA" ]; then
+            echo "Release tag ($RELEASE_TAG) does not point at the checked-out release commit ($GITHUB_SHA)" >&2
+            exit 1
+          fi
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
             echo "Release commit is not reachable from main" >&2
             exit 1
@@ -58,6 +66,14 @@ jobs:
       - run: npm run test:coverage
       - run: npm run audit:full
       - run: npm run audit:runtime
+      - name: Record release commit in package metadata
+        run: |
+          node -e '
+            const fs = require("node:fs")
+            const manifest = JSON.parse(fs.readFileSync("package.json", "utf8"))
+            manifest.gitHead = process.env.GITHUB_SHA
+            fs.writeFileSync("package.json", JSON.stringify(manifest, null, 2) + "\n")
+          '
       - name: Smoke-test the exact release tarball
         run: node scripts/package-smoke.mjs package
 
@@ -78,7 +94,7 @@ jobs:
       id-token: write # npm trusted publishing and provenance exchange this OIDC token to publish
       contents: read
     steps:
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org/
