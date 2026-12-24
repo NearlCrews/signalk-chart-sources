@@ -45,9 +45,9 @@ byte estimate are all in scope.
   at run time. `src/` may not use Node.js APIs at all: Biome rejects Node.js module imports,
   `process`, and Node-only globals such as `Buffer` there.
 - CI builds and tests on Linux, macOS, and Windows, so package scripts and maintenance scripts must
-  run on all three. Use Node.js rather than shell commands for file work, and run a dependency's
-  tool through the bin its `package.json` declares rather than through `node_modules/.bin`, whose
-  Windows entries are batch files.
+  run on all three. macOS runs only once a change reaches `main`. Use Node.js rather than shell
+  commands for file work, and run a dependency's tool through the bin its `package.json` declares
+  rather than through `node_modules/.bin`, whose Windows entries are batch files.
 - The `typescript6` development dependency is TypeScript 6 under an alias. The package smoke test
   uses it to compile a consumer the way TypeScript 6 tooling does, beside the TypeScript 7 `tsc`.
   Dependabot does not update aliased packages, so bump it by hand within the TypeScript 6 line.

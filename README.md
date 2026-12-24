@@ -351,7 +351,7 @@ tarball's declarations with TypeScript 7 and TypeScript 6 under both NodeNext an
 and runs a runtime dependency audit plus a full audit that accepts only reviewed development
 advisories. Run `npm run verify:commit` for the fast repository-quality subset. CI builds, tests,
 and smoke-tests the packed package on Linux, macOS, and Windows, and checks workflow files with
-actionlint and zizmor.
+actionlint and zizmor. Pull requests skip macOS, which runs on the push to `main`.
 
 `npm run test:upstreams` performs live requests to every configured source and selected capabilities.
 Run it when catalog or monitor behavior changes. It is scheduled separately and intentionally excluded

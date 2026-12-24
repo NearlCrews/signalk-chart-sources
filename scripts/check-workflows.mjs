@@ -340,6 +340,18 @@ assert.ok(
   Array.isArray(nodeVersions) && nodeVersions.includes(Number(floor)),
   `CI must test the engines.node floor, Node.js ${floor}`
 )
+// A pull request leaves macOS to the push to main, which is the run a release requires, so the matrix
+// itself must keep every platform.
+assert.deepEqual(
+  matrix['os'],
+  ['ubuntu-latest', 'macos-latest', 'windows-latest'],
+  'CI must test Linux, macOS, and Windows'
+)
+assert.match(
+  String(matrix['exclude']),
+  /github\.event_name == 'pull_request' && '\[\{"os":"macos-latest"\},/,
+  'CI may leave macOS out of a pull request only'
+)
 // The smoke test packs the dist the Build step produced, so it runs after it rather than through
 // npm run test:package, which would build the package a second time.
 const [ciBuildStep, ciSmoke] = assertRuns(
