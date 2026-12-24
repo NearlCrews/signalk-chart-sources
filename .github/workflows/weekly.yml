@@ -1,0 +1,23 @@
+# Repeat the workflow security check on unchanged files. The schedule is kept out of the workflow it
+# calls because GitHub switches off a workflow that holds one after 60 days without activity in the
+# repository, and its push and pull request runs stop with it. Turn this one back on with
+# `gh workflow enable weekly.yml`.
+
+name: Weekly checks
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workflow-security:
+    name: Workflow security
+    uses: ./.github/workflows/workflow-security.yml # zizmor: ignore[self-repository]
