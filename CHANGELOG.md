@@ -9,6 +9,12 @@ contract and the Unreleased section for pending compatibility changes.
 
 ## [Unreleased]
 
+### Changed
+
+- Update `fast-xml-parser`, `markdownlint-cli2`, and `semver` in the development tools, which clears
+  every finding in the full dependency audit. Drop the accepted `braces` advisory,
+  GHSA-vfj7-8cjw-p6xm, which GitHub has withdrawn. Nothing in the published package changes.
+
 ## [0.9.0] - 2026-10-14
 
 ### Security

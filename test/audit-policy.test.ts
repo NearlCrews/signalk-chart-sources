@@ -11,9 +11,19 @@ import { readManifest } from '../scripts/records.mjs'
 
 const ADVISORY = 'https://github.com/advisories/GHSA-vfj7-8cjw-p6xm'
 const RANGE = '<=3.0.3'
-// The only fix npm finds today is a downgrade of markdownlint-cli2 to a release from years ago.
+// The only fix npm found was a downgrade of markdownlint-cli2 to a release from years ago.
 const BREAKING_FIX = { name: 'markdownlint-cli2', version: '0.0.4', isSemVerMajor: true }
 const MANIFEST = { name: 'fixture', devDependencies: { 'markdownlint-cli2': '0.23.3' } }
+
+/** A real exception this repository once held, kept as the sample the policy is tested against. */
+const BRACES: readonly AcceptedAdvisory[] = [
+  {
+    url: ADVISORY,
+    severity: 'high',
+    range: RANGE,
+    packages: ['braces', 'fast-glob', 'globby', 'markdownlint-cli2', 'micromatch']
+  }
+]
 
 type Entry = Record<string, unknown>
 interface Report {
@@ -25,12 +35,12 @@ function entry(name: string, via: unknown[], effects: string[], severity = 'high
   return { name, severity, via, effects, nodes: [`node_modules/${name}`], fixAvailable: BREAKING_FIX }
 }
 
-/** The braces advisory as an audit cause, as reported today unless a field is overridden. */
+/** The braces advisory as an audit cause, as npm reported it unless a field is overridden. */
 function bracesCause(overrides: Entry = {}): Entry {
   return { name: 'braces', url: ADVISORY, severity: 'high', range: RANGE, ...overrides }
 }
 
-/** The braces chain as `npm audit --json` reports it today, trimmed to the fields the policy reads. */
+/** The braces chain as `npm audit --json` reported it, trimmed to the fields the policy reads. */
 function bracesReport(): Report {
   return {
     auditReportVersion: 2,
@@ -52,24 +62,31 @@ function patched(name: string, fields: Entry, report = bracesReport()): Report {
 
 const EMPTY: Report = { auditReportVersion: 2, vulnerabilities: {} }
 
-test('the reviewed braces chain is the only accepted advisory, and it passes as reported', () => {
-  assert.deepEqual(
-    ACCEPTED_ADVISORIES.map(({ url }) => url),
-    [ADVISORY]
-  )
-  assert.deepEqual(assertAcceptedAudit(bracesReport(), MANIFEST), { vulnerabilityCount: 5, advisoryCount: 1 })
+/** The policy with the sample exception accepted, unless a test names its own list. */
+function audit(report: unknown, manifest: unknown, accepted = BRACES) {
+  return assertAcceptedAudit(report, manifest, accepted)
+}
+
+test('the repository accepts no advisory today', () => {
+  assert.deepEqual(ACCEPTED_ADVISORIES, [])
+  assert.deepEqual(assertAcceptedAudit(EMPTY, MANIFEST), { vulnerabilityCount: 0, advisoryCount: 0 })
+  assert.throws(() => assertAcceptedAudit(bracesReport(), MANIFEST), /Unexpected audited package: braces/)
+})
+
+test('a reviewed chain passes as reported', () => {
+  assert.deepEqual(audit(bracesReport(), MANIFEST), { vulnerabilityCount: 5, advisoryCount: 1 })
 })
 
 test('with nothing accepted, a clean report passes and any finding fails closed', () => {
-  assert.deepEqual(assertAcceptedAudit(EMPTY, MANIFEST, []), { vulnerabilityCount: 0, advisoryCount: 0 })
-  assert.throws(() => assertAcceptedAudit(bracesReport(), MANIFEST, []), /Unexpected audited package: braces/)
+  assert.deepEqual(audit(EMPTY, MANIFEST, []), { vulnerabilityCount: 0, advisoryCount: 0 })
+  assert.throws(() => audit(bracesReport(), MANIFEST, []), /Unexpected audited package: braces/)
 })
 
 test('an accepted advisory that disappears, or a chain that shrinks, is a stale exception', () => {
-  assert.throws(() => assertAcceptedAudit(EMPTY, MANIFEST), /is no longer reported; remove it/)
+  assert.throws(() => audit(EMPTY, MANIFEST), /is no longer reported; remove it/)
   const shrunk = patched('micromatch', { effects: ['globby'] }, patched('globby', { via: ['micromatch'] }))
   delete shrunk.vulnerabilities['fast-glob']
-  assert.throws(() => assertAcceptedAudit(shrunk, MANIFEST), /chain of .+ shrank; no longer reported: fast-glob/)
+  assert.throws(() => audit(shrunk, MANIFEST), /chain of .+ shrank; no longer reported: fast-glob/)
 })
 
 test('a patched release or a non-breaking fix ends the exception', () => {
@@ -78,60 +95,60 @@ test('a patched release or a non-breaking fix ends the exception', () => {
     via: [bracesCause({ range: '<3.0.4' })]
   })
   assert.throws(
-    () => assertAcceptedAudit(patchedUpstream, MANIFEST),
+    () => audit(patchedUpstream, MANIFEST),
     /now covers <3\.0\.4, not the reviewed <=3\.0\.3; check whether a patched release exists/
   )
   const withoutRange = patched('braces', { via: [bracesCause({ range: undefined })] })
-  assert.throws(() => assertAcceptedAudit(withoutRange, MANIFEST), /now covers undefined/)
+  assert.throws(() => audit(withoutRange, MANIFEST), /now covers undefined/)
 
   // Once npm can clear a finding within the direct dependency's major, the update replaces the entry.
   for (const fixAvailable of [true, { ...BREAKING_FIX, version: '0.24.0', isSemVerMajor: false }]) {
     assert.throws(
-      () => assertAcceptedAudit(patched('micromatch', { fixAvailable }), MANIFEST),
+      () => audit(patched('micromatch', { fixAvailable }), MANIFEST),
       /npm can now fix micromatch without a breaking change/
     )
   }
-  assert.doesNotThrow(() => assertAcceptedAudit(patched('micromatch', { fixAvailable: false }), MANIFEST))
+  assert.doesNotThrow(() => audit(patched('micromatch', { fixAvailable: false }), MANIFEST))
 })
 
 test('anything outside the accepted chain fails', () => {
   const extraPackage = bracesReport()
   extraPackage.vulnerabilities['lodash'] = { ...extraPackage.vulnerabilities['globby'], name: 'lodash' }
-  assert.throws(() => assertAcceptedAudit(extraPackage, MANIFEST), /Unexpected audited package: lodash/)
+  assert.throws(() => audit(extraPackage, MANIFEST), /Unexpected audited package: lodash/)
 
   const extraAdvisory = patched('globby', {
     via: ['fast-glob', { name: 'globby', url: 'https://github.com/advisories/GHSA-example', severity: 'high' }]
   })
-  assert.throws(() => assertAcceptedAudit(extraAdvisory, MANIFEST), /Unexpected advisory for globby/)
+  assert.throws(() => audit(extraAdvisory, MANIFEST), /Unexpected advisory for globby/)
 
   const escalated = patched('braces', {
     severity: 'critical',
     via: [bracesCause({ severity: 'critical' })]
   })
-  assert.throws(() => assertAcceptedAudit(escalated, MANIFEST), /Unexpected severity for braces: critical/)
+  assert.throws(() => audit(escalated, MANIFEST), /Unexpected severity for braces: critical/)
 
   const widened = patched('globby', {
     via: ['fast-glob', bracesCause({ name: 'globby' })]
   })
-  assert.doesNotThrow(() => assertAcceptedAudit(widened, MANIFEST))
+  assert.doesNotThrow(() => audit(widened, MANIFEST))
   assert.throws(
-    () => assertAcceptedAudit(patched('globby', { effects: ['markdownlint-cli2', 'cspell'] }, widened), MANIFEST),
+    () => audit(patched('globby', { effects: ['markdownlint-cli2', 'cspell'] }, widened), MANIFEST),
     /Unexpected audit effect for globby: cspell/
   )
 
   const outsideTree = patched('braces', { nodes: ['../braces'] })
-  assert.throws(() => assertAcceptedAudit(outsideTree, MANIFEST), /Unexpected audit node for braces/)
+  assert.throws(() => audit(outsideTree, MANIFEST), /Unexpected audit node for braces/)
 
   const downgraded = patched('braces', { via: [bracesCause({ severity: 'moderate' })] })
-  assert.throws(() => assertAcceptedAudit(downgraded, MANIFEST), /changed severity or reached braces/)
+  assert.throws(() => audit(downgraded, MANIFEST), /changed severity or reached braces/)
   const unnamed = patched('braces', { via: [{ name: 'braces', severity: 'high' }] })
-  assert.throws(() => assertAcceptedAudit(unnamed, MANIFEST), /Malformed audit cause for braces/)
+  assert.throws(() => audit(unnamed, MANIFEST), /Malformed audit cause for braces/)
 })
 
 test('each advisory vouches only for its own chain, never for a package in another', () => {
   const other = 'https://github.com/advisories/GHSA-0000-0000-0000'
   const accepted: readonly AcceptedAdvisory[] = [
-    ...ACCEPTED_ADVISORIES,
+    ...BRACES,
     { url: other, severity: 'moderate', range: '<1.0.0', packages: ['tar', 'request'] }
   ]
   const both = (): Report => {
@@ -145,23 +162,23 @@ test('each advisory vouches only for its own chain, never for a package in anoth
     report.vulnerabilities['request'] = entry('request', ['tar'], [], 'moderate')
     return report
   }
-  assert.deepEqual(assertAcceptedAudit(both(), MANIFEST, accepted), { vulnerabilityCount: 7, advisoryCount: 2 })
+  assert.deepEqual(audit(both(), MANIFEST, accepted), { vulnerabilityCount: 7, advisoryCount: 2 })
 
   // Each of these would pass if the accepted packages, causes, effects, and severities were pooled.
   assert.throws(
-    () => assertAcceptedAudit(patched('globby', { severity: 'moderate' }, both()), MANIFEST, accepted),
+    () => audit(patched('globby', { severity: 'moderate' }, both()), MANIFEST, accepted),
     /Unexpected severity for globby: moderate/
   )
   assert.throws(
-    () => assertAcceptedAudit(patched('request', { via: ['tar', 'micromatch'] }, both()), MANIFEST, accepted),
+    () => audit(patched('request', { via: ['tar', 'micromatch'] }, both()), MANIFEST, accepted),
     /Unexpected audit cause for request: micromatch/
   )
   assert.throws(
-    () => assertAcceptedAudit(patched('tar', { effects: ['request', 'globby'] }, both()), MANIFEST, accepted),
+    () => audit(patched('tar', { effects: ['request', 'globby'] }, both()), MANIFEST, accepted),
     /Unexpected audit effect for tar: globby/
   )
   assert.throws(
-    () => assertAcceptedAudit(patched('tar', { via: [bracesCause()] }, both()), MANIFEST, accepted),
+    () => audit(patched('tar', { via: [bracesCause()] }, both()), MANIFEST, accepted),
     /changed severity or reached tar/
   )
 })
@@ -169,36 +186,30 @@ test('each advisory vouches only for its own chain, never for a package in anoth
 test('the policy only holds while nothing third-party ships at runtime', () => {
   for (const field of RUNTIME_DEPENDENCY_FIELDS) {
     assert.throws(
-      () => assertAcceptedAudit(bracesReport(), { ...MANIFEST, [field]: { braces: '3.0.3' } }),
+      () => audit(bracesReport(), { ...MANIFEST, [field]: { braces: '3.0.3' } }),
       new RegExp(`package.json declares ${field}`)
     )
   }
-  assert.doesNotThrow(() => assertAcceptedAudit(bracesReport(), { ...MANIFEST, dependencies: {} }))
+  assert.doesNotThrow(() => audit(bracesReport(), { ...MANIFEST, dependencies: {} }))
   // The repository's own manifest, read as scripts/check-audit.mjs reads it, meets that precondition.
   const repository = readManifest(fileURLToPath(new URL('..', import.meta.url)))
-  assert.deepEqual(assertAcceptedAudit(EMPTY, repository, []), { vulnerabilityCount: 0, advisoryCount: 0 })
-  assert.throws(() => assertAcceptedAudit(bracesReport(), null), /package.json must be an object/)
+  assert.deepEqual(audit(EMPTY, repository, []), { vulnerabilityCount: 0, advisoryCount: 0 })
+  assert.throws(() => audit(bracesReport(), null), /package.json must be an object/)
 })
 
 test('reports the policy cannot read fail rather than pass', () => {
-  assert.throws(() => assertAcceptedAudit({}, MANIFEST), /unsupported report/)
+  assert.throws(() => audit({}, MANIFEST), /unsupported report/)
+  assert.throws(() => audit({ auditReportVersion: 2, vulnerabilities: [] }, MANIFEST), /unsupported report/)
   assert.throws(
-    () => assertAcceptedAudit({ auditReportVersion: 2, vulnerabilities: [] }, MANIFEST),
-    /unsupported report/
-  )
-  assert.throws(
-    () => assertAcceptedAudit({ error: { code: 'ENOTFOUND' } }, MANIFEST),
+    () => audit({ error: { code: 'ENOTFOUND' } }, MANIFEST),
     /unsupported report/,
     'a failed audit request must not read as a clean audit'
   )
   const malformed = bracesReport()
   malformed.vulnerabilities['braces'] = { name: 'braces', severity: 'high' }
-  assert.throws(() => assertAcceptedAudit(malformed, MANIFEST), /Malformed or changed audit entry for braces/)
+  assert.throws(() => audit(malformed, MANIFEST), /Malformed or changed audit entry for braces/)
   // A finding with no cause, or no word on whether a fix exists, cannot be matched to a reviewed one.
   for (const fields of [{ via: [] }, { fixAvailable: undefined }, { fixAvailable: 'yes' }]) {
-    assert.throws(
-      () => assertAcceptedAudit(patched('globby', fields), MANIFEST),
-      /Malformed or changed audit entry for globby/
-    )
+    assert.throws(() => audit(patched('globby', fields), MANIFEST), /Malformed or changed audit entry for globby/)
   }
 })
