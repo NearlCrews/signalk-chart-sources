@@ -16,6 +16,7 @@ contract and the Unreleased section for pending compatibility changes.
   GHSA-vfj7-8cjw-p6xm, which GitHub has withdrawn. Nothing in the published package changes.
 - Run the weekly workflow security check from its own workflow, so a quiet period in the repository
   cannot switch off the check on pushes and pull requests.
+- Read the package report of npm 12 in the packed-package smoke test.
 
 ### Fixed
 

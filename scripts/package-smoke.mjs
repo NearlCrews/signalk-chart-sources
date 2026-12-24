@@ -114,12 +114,13 @@ try {
 
   // Every caller builds first, and the tarball must reflect that exact dist, so no lifecycle script
   // may run. npm 10 still prints a lifecycle banner before the JSON report for a prepare script even
-  // with scripts ignored, so slice from the array start rather than trusting the first byte.
+  // with scripts ignored, so slice from the line that opens the report rather than trusting the first
+  // byte. npm 11 and older print a list of reports, and npm 12 prints an object keyed by package name.
   const packOutput = await npm(['pack', '--json', '--ignore-scripts', '--pack-destination', packDestination])
-  const reportStart = packOutput.indexOf('[')
+  const reportStart = packOutput.search(/^[[{]/m)
   assert.ok(reportStart >= 0, `npm pack produced no JSON report: ${packOutput}`)
   /** @type {Array<{ filename: string, files: Array<{ path: string }> }>} */
-  const packed = JSON.parse(packOutput.slice(reportStart))
+  const packed = Object.values(JSON.parse(packOutput.slice(reportStart)))
   assert.equal(packed.length, 1, `npm pack produced ${packed.length} reports`)
   const result = packed[0]
   assert.ok(result?.filename)
