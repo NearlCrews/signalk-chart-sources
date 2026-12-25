@@ -4,10 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Release entries describe behavior at the time of that release. See the README for the current API
-contract and the Unreleased section for pending compatibility changes.
+Release entries describe behavior at the time of that release. See the [API reference](https://github.com/NearlCrews/signalk-chart-sources/blob/main/docs/api-reference.md)
+for the current contract and the Unreleased section for pending compatibility changes.
 
 ## [Unreleased]
+
+<a id="v0100"></a>
 
 ## [0.10.0] - 2026-12-24
 
